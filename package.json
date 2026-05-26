@@ -1,0 +1,93 @@
+{
+  "name": "ahmofly",
+  "version": "0.1.0",
+  "description": "AhmoFly - Instagram profil yöneticisi (Node.js + Electron + Playwright + instagram-private-api)",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "prestart": "node scripts/ensure-pw-browsers.js",
+    "predev": "node scripts/ensure-pw-browsers.js",
+    "dev": "electron . --enable-logging",
+    "postinstall": "node scripts/ensure-pw-browsers.js",
+    "install-browsers": "node scripts/ensure-pw-browsers.js",
+    "smoke": "node scripts/smoke.js",
+    "boot-test": "node scripts/boot-test.js",
+    "unit": "node scripts/unit-tests.js",
+    "test": "node scripts/unit-tests.js && node scripts/smoke.js && node scripts/boot-test.js",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:msi": "node scripts/build-msi.js",
+    "build:dir": "electron-builder --dir",
+    "publish:updates": "electron-builder --win msi --publish always"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "instagram-private-api": "^1.46.1",
+    "otplib": "^12.0.1",
+    "p-limit": "^3.1.0",
+    "playwright": "^1.49.0",
+    "proper-lockfile": "^4.1.2",
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ahmofly.app",
+    "productName": "AhmoFly",
+    "asar": true,
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/{.DS_Store,Thumbs.db}",
+      "!**/{__tests__,test,tests,powered-test,example,examples}/*",
+      "!**/*.{md,log,map}"
+    ],
+    "asarUnpack": [
+      "node_modules/playwright-core/**",
+      "node_modules/playwright/**"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "msi",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "AhmoFly"
+    },
+    "extraMetadata": {
+      "main": "src/main/main.js"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "officialvforvendetta-creator",
+      "repo": "ahmofly"
+    }
+  }
+}

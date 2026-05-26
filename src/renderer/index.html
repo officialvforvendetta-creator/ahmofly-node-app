@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;" />
+  <title>AhmoFly v6.0 — Profil Yöneticisi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-row">
+      <h1>AhmoFly v6.0 — Profil Yöneticisi <span class="badge">Node Edition</span></h1>
+      <div class="header-update">
+        <span class="small muted" id="appVersion">v…</span>
+        <button id="checkUpdateBtn" class="btn btn-sm">🔄 Güncelle</button>
+        <span class="small" id="updateStatus"></span>
+      </div>
+    </div>
+    <div class="base-dir" id="baseDir">…</div>
+  </header>
+
+  <main class="main">
+    <!-- SOL PANEL: Hesaplar & İşlemler -->
+    <section class="panel panel-left">
+      <div class="card">
+        <div class="card-title">📁 Kategori</div>
+        <div class="row">
+          <select id="categorySelect" class="select-grow"></select>
+          <button id="addCategoryBtn" class="btn">+ Yeni</button>
+          <button id="editCategoryBtn" class="btn">✎ Düzenle</button>
+          <button id="deleteCategoryBtn" class="btn btn-danger">🗑 Sil</button>
+        </div>
+        <div id="categoryInfo" class="muted small"></div>
+      </div>
+
+      <!-- Kategori ekle/düzenle modal (Python dialog karşılığı) -->
+      <div id="categoryModal" class="modal hidden" aria-hidden="true">
+        <div class="modal-backdrop" id="categoryModalBackdrop"></div>
+        <div class="modal-box" role="dialog" aria-labelledby="categoryModalTitle">
+          <div class="modal-title" id="categoryModalTitle">Yeni Kategori</div>
+          <label class="modal-label" for="categoryModalName">Kategori Adı</label>
+          <input type="text" id="categoryModalName" class="input-grow" autocomplete="off" />
+          <label class="modal-label" for="categoryModalDesc">Açıklama (opsiyonel)</label>
+          <input type="text" id="categoryModalDesc" class="input-grow" autocomplete="off" />
+          <div class="row modal-actions">
+            <button id="categoryModalSave" class="btn btn-primary">Kaydet</button>
+            <button id="categoryModalCancel" class="btn">İptal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧾 Hesap Dosyası</div>
+        <div class="row">
+          <input type="text" id="filePath" class="input-grow" placeholder="Hesap dosyası seç..." readonly />
+          <button id="browseFileBtn" class="btn">📂 Seç</button>
+          <button id="previewFileBtn" class="btn">👁 Önizle</button>
+        </div>
+        <div id="filePreview" class="preview small"></div>
+
+        <div class="row">
+          <label class="small muted">Paralel tarayıcı:</label>
+          <input type="number" id="batchSize" class="input-tiny" value="6" min="1" max="6" />
+          <button id="startCreateBtn" class="btn btn-primary">🚀 Hesapları İşle (Profil + Login)</button>
+        </div>
+        <div class="row">
+          <input type="text" id="reelsCheckVideo" class="input-grow" placeholder="(Opsiyonel) Reels uyarı kontrolü için video" readonly />
+          <button id="pickReelsCheckVideoBtn" class="btn">📂 Seç</button>
+          <button id="clearReelsCheckVideoBtn" class="btn">✕</button>
+        </div>
+        <div class="muted small">Video seçilirse her hesap giriş yaptıktan sonra otomatik Reels uyarı kontrolü yapılır (Tamam basılır).</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📜 Log</div>
+        <div class="row">
+          <button id="clearLogBtn" class="btn">Temizle</button>
+          <label class="small"><input type="checkbox" id="autoScroll" checked /> Otomatik kaydır</label>
+        </div>
+        <div id="log" class="log"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🪟 Ayrı log pencereleri</div>
+        <div class="row">
+          <select id="logOpSelect" class="select-grow"></select>
+          <button id="openLogWinBtn" class="btn">🪟 Aç</button>
+          <button id="closeLogWinBtn" class="btn">✕ Kapat</button>
+        </div>
+        <div class="muted small">Her operasyon (video, story, scheduler vs.) için bağımsız bir log penceresi açabilirsin.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔧 Migrasyon (Python → Node meta)</div>
+        <div class="row">
+          <input type="text" id="migrateAccountsFile" class="input-grow" placeholder="(Opsiyonel) eski hesap dosyası" readonly />
+          <button id="pickMigrateFileBtn" class="btn">📂 Seç</button>
+          <button id="migrateRunBtn" class="btn btn-primary">🔄 Çalıştır</button>
+        </div>
+        <div class="muted small">Eski profillerin <code>_account_meta.json</code> dosyalarını <code>hesapbilgisi.txt</code> ve/veya verilen hesap dosyasından üretir. Bulk işlemleri ve scheduler bu metaya ihtiyaç duyar.</div>
+        <div id="migrateReport" class="preview small" style="max-height:120px"></div>
+      </div>
+    </section>
+
+    <!-- SAĞ PANEL: Profil listesi & profil-üzeri işlemler -->
+    <section class="panel panel-right">
+      <div class="card">
+        <div class="card-title">👥 Profiller</div>
+        <div class="row">
+          <input type="text" id="filterInput" class="input-grow" placeholder="Filtrele (kullanıcı adı)..." />
+          <button id="refreshProfilesBtn" class="btn">🔄 Yenile</button>
+          <button id="scanProfilesBtn" class="btn">🔍 Diski Tara</button>
+        </div>
+        <div class="row tiny-row">
+          <span class="muted small" id="profilesStats">0 profil</span>
+          <span class="muted small" id="selectionInfo">Seçili: 0</span>
+          <span class="grow"></span>
+          <label class="small"><input type="checkbox" id="sessionCheckChk" /> Oturum kontrolü</label>
+          <label class="small"><input type="checkbox" id="autoReloginChk" /> Auto re-login</label>
+        </div>
+        <div class="row">
+          <button id="bulkOpenProfilesBtn" class="btn btn-primary">👁️ Seçilileri Toplu Aç</button>
+          <label class="small muted">Açık kalsın (sn):</label>
+          <input type="number" id="bulkOpenTimeout" class="input-tiny" value="60" min="0" max="3600" title="0 = otomatik kapanmasın" />
+          <button id="bulkDeleteProfilesBtn" class="btn btn-danger">🗑️ Seçilileri Toplu Sil</button>
+        </div>
+        <div class="muted small">Toplu aç: pencerede süreyi ayarlayın. <b>0</b> = tarayıcılar açık kalır.</div>
+
+        <!-- Toplu aç ayar modal (Electron prompt() çalışmaz) -->
+        <div id="bulkOpenModal" class="modal hidden" aria-hidden="true">
+          <div class="modal-backdrop" id="bulkOpenModalBackdrop"></div>
+          <div class="modal-box" role="dialog">
+            <div class="modal-title">👁️ Toplu Profil Aç</div>
+            <p class="muted small" id="bulkOpenModalInfo">0 profil seçili</p>
+            <label class="modal-label">
+              <input type="checkbox" id="bulkOpenModalSession" /> Session kontrolü + otomatik giriş
+            </label>
+            <label class="modal-label" for="bulkOpenModalSeconds">Tarayıcı açık kalsın (saniye)</label>
+            <input type="number" id="bulkOpenModalSeconds" class="input-grow" value="60" min="0" max="3600" />
+            <p class="muted small">0 = otomatik kapanmasın, tarayıcılar açık kalır.</p>
+            <div class="row modal-actions">
+              <button id="bulkOpenModalStart" class="btn btn-primary">🚀 Aç</button>
+              <button id="bulkOpenModalCancel" class="btn">İptal</button>
+            </div>
+          </div>
+        </div>
+
+        <table class="profiles-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="selectAll" /></th>
+              <th>Kullanıcı adı</th>
+              <th>Status</th>
+              <th>Login</th>
+              <th>Oluşturma</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="profilesBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎬 Video paylaşımı (Reels) — seçili profiller</div>
+        <div class="row">
+          <input type="text" id="videoPath" class="input-grow" placeholder="Video dosyası..." readonly />
+          <button id="pickVideoBtn" class="btn">📂 Seç</button>
+        </div>
+        <div class="row">
+          <input type="text" id="videoDesc" class="input-grow" placeholder="Açıklama (boş → varsayılan)" />
+          <label class="small muted">Paralel:</label>
+          <input type="number" id="videoBatch" class="input-tiny" value="4" min="1" max="8" />
+          <button id="startVideoBtn" class="btn btn-primary">🚀 Paylaş</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🖼 Profil resmi — seçili profiller</div>
+        <div class="row">
+          <input type="text" id="photoPath" class="input-grow" placeholder="Fotoğraf dosyası..." readonly />
+          <button id="pickPhotoBtn" class="btn">📂 Seç</button>
+          <label class="small muted">Paralel:</label>
+          <input type="number" id="photoBatch" class="input-tiny" value="5" min="1" max="8" />
+          <button id="startPhotoBtn" class="btn btn-primary">🚀 Değiştir</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📝 Toplu bio / tam ad / username (saved profiller)</div>
+        <div class="row">
+          <input type="text" id="bulkBio" class="input-grow" placeholder="Yeni bio (≤150 karakter)" />
+          <button id="bulkBioBtn" class="btn btn-primary">Uygula (Bio)</button>
+        </div>
+        <div class="row">
+          <input type="text" id="bulkName" class="input-grow"
+            placeholder="Yeni tam ad — tüm seçili profillere uygulanır (boş = ad değişmez)" />
+        </div>
+        <div class="row">
+          <textarea id="bulkUsernameList" class="input-grow" rows="4"
+            placeholder="Yeni username'ler — her satıra bir tane (sıra ile seçili profillere eşlenir)&#10;veya tek satır şablon: user{n} / yeni_{old}&#10;Boş bırakılırsa sadece ad uygulanır."></textarea>
+        </div>
+        <div class="row">
+          <button id="bulkUsernamePickFile" class="btn">📄 Username dosyasından yükle</button>
+          <span class="small muted" id="bulkUsernameInfo">Boş</span>
+          <span class="spacer"></span>
+          <label class="small muted">Paralel:</label>
+          <input type="number" id="bulkNameUsernameBatch" class="input-tiny" value="3" min="1" max="6" />
+          <button id="bulkUsernameBtn" class="btn btn-primary">🚀 Uygula (Ad + Username)</button>
+        </div>
+        <div class="muted small">
+          <b>Tek butonla iki işlem:</b> Account Center modalı üzerinden hem ad hem username tek seferde değişir.
+          "Bu kullanıcı adı alınamıyor" tespit edilirse o profil için sadece ad güncellenir, username atlanır.
+          Profil klasörü ve <code>_account_meta.json</code> (+<code>hesapbilgisi.txt</code>) yeni username'e göre rename edilir.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🍪 Cookie ile login (yeni profil yarat)</div>
+        <div class="row">
+          <input type="text" id="cookieFile" class="input-grow" placeholder="Cookie dosyası (user:pass:email:pass:cookies — Python uyumlu)" readonly />
+          <button id="pickCookieFileBtn" class="btn">📂 Seç</button>
+        </div>
+        <div class="row">
+          <label class="small muted">Paralel:</label>
+          <input type="number" id="cookieBatch" class="input-tiny" value="4" min="1" max="6" />
+          <button id="cookieRunBtn" class="btn btn-primary">🚀 Cookie ile Login</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">❤️ Story like (seçili profiller, hedefler dosyası)</div>
+        <div class="row">
+          <input type="text" id="storyTargetsFile" class="input-grow" placeholder="Hedef kullanıcılar dosyası (her satır 1 username)" readonly />
+          <button id="pickStoryFileBtn" class="btn">📂 Seç</button>
+        </div>
+        <div class="row">
+          <label class="small muted">Paralel:</label>
+          <input type="number" id="storyBatch" class="input-tiny" value="4" min="1" max="6" />
+          <button id="storyRunBtn" class="btn btn-primary">▶ Çalıştır</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚠️ Reels uyarısı kontrolü (seçili profiller)</div>
+        <div class="row">
+          <input type="text" id="reelsVideoPath" class="input-grow" placeholder="Test video..." readonly />
+          <button id="pickReelsVideoBtn" class="btn">📂 Seç</button>
+          <label class="small muted">Paralel:</label>
+          <input type="number" id="reelsBatch" class="input-tiny" value="4" min="1" max="6" />
+          <button id="reelsRunBtn" class="btn btn-primary">🔍 Kontrol</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⏰ Planlayıcı (Scheduled posts)</div>
+        <div class="row">
+          <span class="small muted">Durum:</span>
+          <span id="schedStatus" class="small">…</span>
+          <button id="schedStartBtn" class="btn">▶ Başlat</button>
+          <button id="schedStopBtn" class="btn">⏹ Durdur</button>
+        </div>
+        <div class="row">
+          <input type="date" id="schedDate" class="input-tiny" style="width:140px" />
+          <input type="text" id="schedTimes" class="input-grow" placeholder="Saatler (HH:MM, virgülle): 12:00, 18:30" />
+        </div>
+        <div class="row">
+          <input type="text" id="schedVideo" class="input-grow" placeholder="Video..." readonly />
+          <button id="pickSchedVideoBtn" class="btn">📂 Seç</button>
+        </div>
+        <div class="row">
+          <input type="text" id="schedCaption" class="input-grow" placeholder="Açıklama (boş → varsayılan)" />
+          <button id="schedAddBtn" class="btn btn-primary">+ Planla</button>
+        </div>
+        <div id="schedList" class="preview" style="max-height:140px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔗 Profile edit (instagram-private-api)</div>
+        <div class="row">
+          <input type="text" id="instaAccountsFile" class="input-grow" placeholder="Hesap dosyası..." readonly />
+          <button id="pickInstaFileBtn" class="btn">📂 Seç</button>
+        </div>
+        <div class="row">
+          <input type="text" id="instaLink" class="input-grow" placeholder="Web linki (ör. https://...)" />
+          <label class="small"><input type="checkbox" id="instaPublic" /> Public yap</label>
+        </div>
+        <div class="row">
+          <input type="text" id="instaBio" class="input-grow" placeholder="Biyografi (≤150 karakter)" />
+          <input type="text" id="instaPicPath" class="input-tiny" placeholder="Foto" readonly style="width:80px" />
+          <button id="pickInstaPicBtn" class="btn">📂</button>
+        </div>
+        <div class="row">
+          <label class="small muted">Paralel:</label>
+          <input type="number" id="instaBatch" class="input-tiny" value="6" min="1" max="12" />
+          <button id="instaRunBtn" class="btn btn-primary">🚀 Profili Düzenle</button>
+          <button id="instaClearLinksBtn" class="btn">🧹 Sadece Bio Link Temizle</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
